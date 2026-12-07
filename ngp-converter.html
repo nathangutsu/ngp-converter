@@ -397,6 +397,34 @@
     </div>
     <p class="hint">Partial matches supported — entering "35EV" will return 35EV, 35EVDKB, and all other variants.</p>
 
+    <!-- Threshold Fabrication Charges -->
+    <div id="fab-charges-panel" style="margin-top:12px;padding:12px 14px;background:#32325a;border:1px solid #4a4a7a;border-radius:8px">
+      <div style="font-size:0.8rem;font-weight:700;color:var(--accent,#e94560);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em">Threshold Fabrication Charges</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:10px">
+        <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;color:#f0f0f0">
+          <input type="radio" name="fab-material" value="alum" checked onchange="updateFabUI()"> Aluminum / Bronze
+        </label>
+        <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;color:#f0f0f0">
+          <input type="radio" name="fab-material" value="ss" onchange="updateFabUI()"> Stainless Steel
+        </label>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label style="font-size:0.82rem;display:flex;align-items:center;gap:8px;cursor:pointer;color:#f0f0f0">
+          <input type="checkbox" id="fab-lnotch" onchange="updateFabUI()">
+          <span>L-Notch (both ends) — <strong data-fab-price="lnotch" style="color:#e94560">$18.50</strong>/EA &nbsp;+&nbsp; <strong data-fab-price="lsetup" style="color:#e94560">$75.00</strong> setup if &lt;100 pcs</span>
+        </label>
+        <label style="font-size:0.82rem;display:flex;align-items:center;gap:8px;cursor:pointer;color:#f0f0f0">
+          <input type="checkbox" id="fab-unotch" onchange="updateFabUI()">
+          <span>U-Notch (both ends) — <strong data-fab-price="unotch" style="color:#e94560">$36.75</strong>/EA &nbsp;+&nbsp; <strong data-fab-price="usetup" style="color:#e94560">$115.00</strong> setup if &lt;100 pcs</span>
+        </label>
+        <label style="font-size:0.82rem;display:flex;align-items:center;gap:8px;cursor:pointer;color:#f0f0f0">
+          <input type="checkbox" id="fab-rce" onchange="updateFabUI()">
+          <span>Returned Closed End — <strong data-fab-price="rce" style="color:#e94560">$58.00</strong>/end</span>
+        </label>
+      </div>
+      <div id="fab-summary" style="display:none;margin-top:10px;padding:8px 10px;background:rgba(233,69,96,0.08);border-radius:6px;font-size:0.82rem;color:#ccc"></div>
+    </div>
+
     <div id="ngp-result"></div>
   </div>
 
@@ -7959,6 +7987,48 @@ function doBatchLookup() {
     </p>`;
 }
 
+const FAB_RATES = {
+  lnotch:  { alum: 18.50,  ss: 63.00,  setupAlum: 75.00,  setupSS: 210.00 },
+  unotch:  { alum: 36.75,  ss: 126.00, setupAlum: 115.00, setupSS: 430.00 },
+  rce:     { alum: 58.00,  bronze: 73.00, ss: 111.00 }
+};
+
+function updateFabUI() {
+  const isSS = document.querySelector('input[name="fab-material"]:checked').value === 'ss';
+  const lnotchRate  = isSS ? FAB_RATES.lnotch.ss       : FAB_RATES.lnotch.alum;
+  const unotchRate  = isSS ? FAB_RATES.unotch.ss       : FAB_RATES.unotch.alum;
+  const rceRate     = isSS ? FAB_RATES.rce.ss          : FAB_RATES.rce.alum;
+  const lnotchSetup = isSS ? FAB_RATES.lnotch.setupSS  : FAB_RATES.lnotch.setupAlum;
+  const unotchSetup = isSS ? FAB_RATES.unotch.setupSS  : FAB_RATES.unotch.setupAlum;
+
+  // Update price spans by data attribute instead of id (avoids innerHTML-rewrite clobbering ids)
+  document.querySelectorAll('[data-fab-price]').forEach(el => {
+    const key = el.dataset.fabPrice;
+    if (key === 'lnotch') el.textContent = '$' + lnotchRate.toFixed(2);
+    if (key === 'unotch') el.textContent = '$' + unotchRate.toFixed(2);
+    if (key === 'rce')    el.textContent = '$' + rceRate.toFixed(2);
+    if (key === 'lsetup') el.textContent = '$' + lnotchSetup.toFixed(2);
+    if (key === 'usetup') el.textContent = '$' + unotchSetup.toFixed(2);
+  });
+
+  const lChecked = document.getElementById('fab-lnotch').checked;
+  const uChecked = document.getElementById('fab-unotch').checked;
+  const rChecked = document.getElementById('fab-rce').checked;
+
+  const lines = [];
+  if (lChecked) lines.push(`L-Notch: $${lnotchRate.toFixed(2)}/EA (+ $${lnotchSetup.toFixed(2)} setup if &lt;100 pcs)`);
+  if (uChecked) lines.push(`U-Notch: $${unotchRate.toFixed(2)}/EA (+ $${unotchSetup.toFixed(2)} setup if &lt;100 pcs)`);
+  if (rChecked) lines.push(`Returned Closed End: $${rceRate.toFixed(2)}/end`);
+
+  const summaryDiv = document.getElementById('fab-summary');
+  if (lines.length) {
+    summaryDiv.style.display = 'block';
+    summaryDiv.innerHTML = '<strong style="color:#e94560">Selected Charges:</strong> ' + lines.join(' &nbsp;&nbsp;|&nbsp;&nbsp; ');
+  } else {
+    summaryDiv.style.display = 'none';
+  }
+}
+
 function doNGPLookup() {
   const rawNGP = document.getElementById('ngp-input').value;
   const { cleanStr: cleanNGP, fastenerAdder, fastenerLabel } = detectFastener(rawNGP);
@@ -7966,6 +8036,15 @@ function doNGPLookup() {
   const resultDiv = document.getElementById('ngp-result');
   const multiplierRaw = parseFloat(document.getElementById('ngp-multiplier').value);
   const multiplier = (!isNaN(multiplierRaw) && multiplierRaw > 0 && multiplierRaw <= 1) ? multiplierRaw : null;
+
+  // Per-piece fabrication adder from checked notching options
+  const fabIsSS = document.querySelector('input[name="fab-material"]:checked') &&
+                  document.querySelector('input[name="fab-material"]:checked').value === 'ss';
+  let fabPerPieceAdder = 0;
+  if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
+    fabPerPieceAdder += fabIsSS ? FAB_RATES.lnotch.ss : FAB_RATES.lnotch.alum;
+  if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
+    fabPerPieceAdder += fabIsSS ? FAB_RATES.unotch.ss : FAB_RATES.unotch.alum;
 
   function netCell(listPrice) {
     if (!multiplier || listPrice == null) return '';
@@ -8006,8 +8085,10 @@ function doNGPLookup() {
       const priceObj = DATA.prices[baseKey];
       if (priceObj.unit === 'FT') {
         const effectiveRate = priceObj.price + fastenerAdder;
-        const total = +(feet * effectiveRate).toFixed(2);
+        const baseTotal = +(feet * effectiveRate).toFixed(2);
+        const total = +(baseTotal + fabPerPieceAdder).toFixed(2);
         const fastenerNote = fastenerLabel ? ` <small style="opacity:0.75">(+$${fmtUSD(feet * fastenerAdder)} ${fastenerLabel})</small>` : '';
+        const fabNote0 = fabPerPieceAdder > 0 ? ` <small style="opacity:0.65">(+$${fmtUSD(fabPerPieceAdder)} fab)</small>` : '';
         const sizedPriceObj = { ...priceObj, sizeInches: feet * 12, totalPrice: total };
         resultDiv.innerHTML = `
           <table style="margin-top:20px">
@@ -8019,7 +8100,7 @@ function doNGPLookup() {
             </tr></thead>
             <tbody><tr>
               <td class="ngp-cell">${baseKey}-${feet}'${getNGPDescription(baseKey) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${getNGPDescription(baseKey)}</span>` : ''}<br><button data-key="${baseKey}-${feet}ft" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
-              <td class="price-cell">${formatPrice(sizedPriceObj)}${fastenerNote}</td>
+              <td class="price-cell">${formatPrice(sizedPriceObj)}${fastenerNote}${fabNote0}</td>
               ${netCell(total)}
               <td style="font-size:0.85rem"><strong>${feet} ft.</strong></td>
             </tr></tbody>
@@ -8108,8 +8189,10 @@ function doNGPLookup() {
         const sizeLabel = isRoll ? `${rawNum} ft. (roll product)` : `${rawNum}" (${rawNum / 12 % 1 === 0 ? rawNum / 12 + ' ft.' : (rawNum / 12).toFixed(2) + ' ft.'})`;
         const effectiveRate3 = priceObj.price + fastenerAdder;
         const partLabel = isRoll ? `${baseKey}-${rawNum}'` : `${baseKey}-${rawNum}"`;
-        const total = +(feet * effectiveRate3).toFixed(2);
+        const baseTotal3 = +(feet * effectiveRate3).toFixed(2);
+        const total = +(baseTotal3 + fabPerPieceAdder).toFixed(2);
         const fastenerNote3 = fastenerLabel ? ` <small style="opacity:0.75">(+$${fmtUSD(feet * fastenerAdder)} ${fastenerLabel})</small>` : '';
+        const fabNote3 = fabPerPieceAdder > 0 ? ` <small style="opacity:0.65">(+$${fmtUSD(fabPerPieceAdder)} fab)</small>` : '';
         const sizedPriceObj = { ...priceObj, sizeInches, totalPrice: total };
         resultDiv.innerHTML = `
           <table style="margin-top:20px">
@@ -8121,7 +8204,7 @@ function doNGPLookup() {
             </tr></thead>
             <tbody><tr>
               <td class="ngp-cell">${partLabel}${fastenerLabel ? ` (${fastenerLabel})` : ''}${getNGPDescription(baseKey) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${getNGPDescription(baseKey)}</span>` : ''}<br><button data-key="${(partLabel.replace(/"/g,'in') + (fastenerLabel ? ` (${fastenerLabel})` : '')).replace(/"/g,'&quot;')}" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
-              <td class="price-cell">${formatPrice(sizedPriceObj)}${fastenerNote3}</td>
+              <td class="price-cell">${formatPrice(sizedPriceObj)}${fastenerNote3}${fabNote3}</td>
               ${netCell(total)}
               <td style="font-size:0.85rem">${sizeLabel}</td>
             </tr></tbody>
@@ -8167,7 +8250,8 @@ function doNGPLookup() {
     : '';
 
   let rows = shown.map(([key, priceObj]) => {
-    const listPrice = priceObj.totalPrice ?? priceObj.price;
+    const baseListPrice = priceObj.totalPrice ?? priceObj.price;
+    const listPrice = +(baseListPrice + fabPerPieceAdder).toFixed(2);
     let sizesCell = '&mdash;';
     if (priceObj.sizes && priceObj.sizes.length) {
       if (priceObj.unit === 'FT') {
@@ -8184,7 +8268,7 @@ function doNGPLookup() {
     }
     return `<tr>
       <td class="ngp-cell">${key}${getNGPDescription(key) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${getNGPDescription(key)}</span>` : ''}${priceObj.note ? `<br><span style="font-size:0.78rem;color:#b8860b;font-weight:600">⚠️ ${priceObj.note}</span>` : ''}<br><button data-key="${key}" data-price="${listPrice}" data-unit="${priceObj.unit||''}" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
-      <td class="price-cell">${formatPrice(priceObj)}</td>
+      <td class="price-cell">${fabPerPieceAdder > 0 ? `<strong>$${fmtUSD(listPrice)}</strong>${priceObj.unit && priceObj.unit !== 'TOTAL' ? `<span style="color:#a0a0b0;font-size:0.78rem"> /${priceObj.unit}</span>` : ''}<br><small style="opacity:0.65">$${fmtUSD(baseListPrice)} + $${fmtUSD(fabPerPieceAdder)} fab</small>` : formatPrice(priceObj)}</td>
       ${multiplier ? `<td class="price-cell" style="color:#e94560"><strong>$${fmtUSD(listPrice * multiplier)}</strong></td>` : ''}
       <td style="font-size:0.85rem;line-height:1.7">${sizesCell}</td>
     </tr>`;
@@ -8210,6 +8294,20 @@ function doNGPLookup() {
 // ── Quote List ──────────────────────────────────────────────────────────────
 let quoteItems = [];
 
+function getFabNote() {
+  const isSS = document.querySelector('input[name="fab-material"]:checked') &&
+               document.querySelector('input[name="fab-material"]:checked').value === 'ss';
+  const parts = [];
+  if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
+    parts.push('L-Notch');
+  if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
+    parts.push('U-Notch');
+  if (document.getElementById('fab-rce') && document.getElementById('fab-rce').checked)
+    parts.push('RCE');
+  if (!parts.length) return null;
+  return parts.join(', ') + (isSS ? ' (SS)' : ' (Alum/Bronze)');
+}
+
 function addToQuote(key, listPrice, unit) {
   const existing = quoteItems.find(i => i.key === key);
   if (existing) {
@@ -8220,8 +8318,32 @@ function addToQuote(key, listPrice, unit) {
     const fastenerCode = fastenerMatch ? fastenerMatch[1].trim().toUpperCase().replace(/\s+/g, ' ') : null;
     const fastenerDesc = fastenerCode ? FASTENER_DESCRIPTIONS[fastenerCode] : null;
     const partDesc = getNGPDescription(baseForDesc);
-    const desc = [partDesc, fastenerDesc ? `w/ ${fastenerDesc}` : null].filter(Boolean).join(' — ');
-    quoteItems.push({ key, listPrice, unit, qty: 1, desc: desc || null });
+    const isSS = document.querySelector('input[name="fab-material"]:checked') &&
+                 document.querySelector('input[name="fab-material"]:checked').value === 'ss';
+
+    // Add per-piece notching charges to list price
+    let fabAdder = 0;
+    if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
+      fabAdder += isSS ? FAB_RATES.lnotch.ss : FAB_RATES.lnotch.alum;
+    if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
+      fabAdder += isSS ? FAB_RATES.unotch.ss : FAB_RATES.unotch.alum;
+    const adjustedListPrice = +(listPrice + fabAdder).toFixed(2);
+
+    const fabNote = getFabNote();
+    const desc = [partDesc, fastenerDesc ? `w/ ${fastenerDesc}` : null, fabNote ? `[${fabNote}]` : null].filter(Boolean).join(' — ');
+    quoteItems.push({ key, listPrice: adjustedListPrice, unit, qty: 1, desc: desc || null });
+    const setupItems = [];
+    if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked) {
+      const rate = isSS ? FAB_RATES.lnotch.setupSS : FAB_RATES.lnotch.setupAlum;
+      setupItems.push({ key: 'L-Notch Setup Charge (<100 pcs)', listPrice: rate, unit: 'TOTAL', qty: 1, desc: 'Waive if ordering 100 or more pieces', netFlat: true });
+    }
+    if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked) {
+      const rate = isSS ? FAB_RATES.unotch.setupSS : FAB_RATES.unotch.setupAlum;
+      setupItems.push({ key: 'U-Notch Setup Charge (<100 pcs)', listPrice: rate, unit: 'TOTAL', qty: 1, desc: 'Waive if ordering 100 or more pieces', netFlat: true });
+    }
+    for (const si of setupItems) {
+      if (!quoteItems.find(i => i.key === si.key)) quoteItems.push(si);
+    }
   }
   document.getElementById('quote-section').style.display = '';
   renderQuote();
@@ -8255,20 +8377,21 @@ function renderQuote() {
   const multiplierRaw = parseFloat(document.getElementById('ngp-multiplier').value);
   const mult = (!isNaN(multiplierRaw) && multiplierRaw > 0 && multiplierRaw <= 1) ? multiplierRaw : null;
 
-  let totalList = 0, totalNet = 0;
+  let totalList = 0, totalNet = 0, totalFlatNet = 0;
   const rows = quoteItems.map((item, idx) => {
-    const extList = +(item.listPrice * item.qty).toFixed(2);
+    const extList = item.netFlat ? 0 : +(item.listPrice * item.qty).toFixed(2);
     totalList += extList;
-    const netPrice = mult ? +(item.listPrice * mult).toFixed(2) : null;
-    const extNet = netPrice !== null ? +(netPrice * item.qty).toFixed(2) : null;
-    if (extNet !== null) totalNet += extNet;
+    const netPrice = item.netFlat ? item.listPrice : (mult ? +(item.listPrice * mult).toFixed(2) : null);
+    const extNet = item.netFlat ? +(item.listPrice * item.qty).toFixed(2) : (netPrice !== null ? +(netPrice * item.qty).toFixed(2) : null);
+    if (item.netFlat) totalFlatNet += extNet;
+    else if (extNet !== null) totalNet += extNet;
     const unitLabel = item.unit && item.unit !== 'TOTAL' ? `<span style="color:#a0a0b0;font-size:0.78rem"> /${item.unit}</span>` : '';
-    const extDisplay = mult ? extNet : extList;
-    const extStyle = mult ? 'color:#e94560' : '';
+    const extDisplay = (item.netFlat || mult) ? extNet : extList;
+    const extStyle = (item.netFlat || mult) ? 'color:#e94560' : '';
     return `<tr>
       <td class="ngp-cell">${item.key}${item.desc ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${item.desc}</span>` : ''}</td>
-      <td class="price-cell">$${fmtUSD(item.listPrice)}${unitLabel}</td>
-      ${mult ? `<td class="price-cell" style="color:#e94560">$${fmtUSD(netPrice)}${unitLabel}</td>` : ''}
+      <td class="price-cell">${item.netFlat ? '<span style="color:#e94560;font-size:0.78rem">Net</span>' : `$${fmtUSD(item.listPrice)}${unitLabel}`}</td>
+      ${mult ? `<td class="price-cell" style="color:#e94560">${item.netFlat ? '<span style="font-size:0.78rem">Net</span>' : `$${fmtUSD(netPrice)}${unitLabel}`}</td>` : ''}
       <td style="text-align:center"><input type="number" min="1" step="1" value="${item.qty}"
         style="width:64px;padding:4px 6px;text-align:center;border-radius:6px;border:1px solid #2a3a5e;background:#0f1729;color:#e8e8e8;font-size:0.95rem"
         onchange="updateQuoteQty(${idx}, this.value)"></td>
@@ -8278,7 +8401,7 @@ function renderQuote() {
     </tr>`;
   }).join('');
 
-  const grandTotal = mult ? totalNet : totalList;
+  const grandTotal = (mult ? totalNet : totalList) + totalFlatNet;
   const grandStyle = mult ? 'color:#e94560;' : '';
 
   // Shipping estimate logic
