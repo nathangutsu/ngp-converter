@@ -402,7 +402,10 @@
       <div style="font-size:0.8rem;font-weight:700;color:var(--accent,#e94560);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em">Threshold Fabrication Charges</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:10px">
         <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;color:#f0f0f0">
-          <input type="radio" name="fab-material" value="alum" checked onchange="updateFabUI()"> Aluminum / Bronze
+          <input type="radio" name="fab-material" value="none" checked onchange="updateFabUI()"> None
+        </label>
+        <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;color:#f0f0f0">
+          <input type="radio" name="fab-material" value="alum" onchange="updateFabUI()"> Aluminum / Bronze
         </label>
         <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;color:#f0f0f0">
           <input type="radio" name="fab-material" value="ss" onchange="updateFabUI()"> Stainless Steel
@@ -7994,7 +7997,15 @@ const FAB_RATES = {
 };
 
 function updateFabUI() {
-  const isSS = document.querySelector('input[name="fab-material"]:checked').value === 'ss';
+  const matVal = document.querySelector('input[name="fab-material"]:checked').value;
+  const isNone = matVal === 'none';
+  const isSS = matVal === 'ss';
+  // Disable checkboxes when None is selected
+  ['fab-lnotch','fab-unotch','fab-rce'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.disabled = isNone; if (isNone) el.checked = false; }
+  });
+  if (isNone) { document.getElementById('fab-summary').style.display = 'none'; return; }
   const lnotchRate  = isSS ? FAB_RATES.lnotch.ss       : FAB_RATES.lnotch.alum;
   const unotchRate  = isSS ? FAB_RATES.unotch.ss       : FAB_RATES.unotch.alum;
   const rceRate     = isSS ? FAB_RATES.rce.ss          : FAB_RATES.rce.alum;
@@ -8037,14 +8048,18 @@ function doNGPLookup() {
   const multiplierRaw = parseFloat(document.getElementById('ngp-multiplier').value);
   const multiplier = (!isNaN(multiplierRaw) && multiplierRaw > 0 && multiplierRaw <= 1) ? multiplierRaw : null;
 
-  // Per-piece fabrication adder from checked notching options
-  const fabIsSS = document.querySelector('input[name="fab-material"]:checked') &&
-                  document.querySelector('input[name="fab-material"]:checked').value === 'ss';
+  // Per-piece fabrication adder from checked notching options (only when material is selected)
+  const fabMatVal = document.querySelector('input[name="fab-material"]:checked') &&
+                    document.querySelector('input[name="fab-material"]:checked').value;
+  const fabIsSS = fabMatVal === 'ss';
+  const fabEnabled = fabMatVal && fabMatVal !== 'none';
   let fabPerPieceAdder = 0;
-  if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
-    fabPerPieceAdder += fabIsSS ? FAB_RATES.lnotch.ss : FAB_RATES.lnotch.alum;
-  if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
-    fabPerPieceAdder += fabIsSS ? FAB_RATES.unotch.ss : FAB_RATES.unotch.alum;
+  if (fabEnabled) {
+    if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
+      fabPerPieceAdder += fabIsSS ? FAB_RATES.lnotch.ss : FAB_RATES.lnotch.alum;
+    if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
+      fabPerPieceAdder += fabIsSS ? FAB_RATES.unotch.ss : FAB_RATES.unotch.alum;
+  }
 
   function netCell(listPrice) {
     if (!multiplier || listPrice == null) return '';
@@ -8295,8 +8310,10 @@ function doNGPLookup() {
 let quoteItems = [];
 
 function getFabNote() {
-  const isSS = document.querySelector('input[name="fab-material"]:checked') &&
-               document.querySelector('input[name="fab-material"]:checked').value === 'ss';
+  const matVal = document.querySelector('input[name="fab-material"]:checked') &&
+                 document.querySelector('input[name="fab-material"]:checked').value;
+  if (!matVal || matVal === 'none') return null;
+  const isSS = matVal === 'ss';
   const parts = [];
   if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
     parts.push('L-Notch');
@@ -8318,28 +8335,34 @@ function addToQuote(key, listPrice, unit) {
     const fastenerCode = fastenerMatch ? fastenerMatch[1].trim().toUpperCase().replace(/\s+/g, ' ') : null;
     const fastenerDesc = fastenerCode ? FASTENER_DESCRIPTIONS[fastenerCode] : null;
     const partDesc = getNGPDescription(baseForDesc);
-    const isSS = document.querySelector('input[name="fab-material"]:checked') &&
-                 document.querySelector('input[name="fab-material"]:checked').value === 'ss';
+    const addToQuoteFabMat = document.querySelector('input[name="fab-material"]:checked') &&
+                             document.querySelector('input[name="fab-material"]:checked').value;
+    const isSS = addToQuoteFabMat === 'ss';
+    const addToQuoteFabEnabled = addToQuoteFabMat && addToQuoteFabMat !== 'none';
 
     // Add per-piece notching charges to list price
     let fabAdder = 0;
-    if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
-      fabAdder += isSS ? FAB_RATES.lnotch.ss : FAB_RATES.lnotch.alum;
-    if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
-      fabAdder += isSS ? FAB_RATES.unotch.ss : FAB_RATES.unotch.alum;
+    if (addToQuoteFabEnabled) {
+      if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
+        fabAdder += isSS ? FAB_RATES.lnotch.ss : FAB_RATES.lnotch.alum;
+      if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
+        fabAdder += isSS ? FAB_RATES.unotch.ss : FAB_RATES.unotch.alum;
+    }
     const adjustedListPrice = +(listPrice + fabAdder).toFixed(2);
 
     const fabNote = getFabNote();
     const desc = [partDesc, fastenerDesc ? `w/ ${fastenerDesc}` : null, fabNote ? `[${fabNote}]` : null].filter(Boolean).join(' — ');
     quoteItems.push({ key, listPrice: adjustedListPrice, unit, qty: 1, desc: desc || null });
     const setupItems = [];
-    if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked) {
-      const rate = isSS ? FAB_RATES.lnotch.setupSS : FAB_RATES.lnotch.setupAlum;
-      setupItems.push({ key: 'L-Notch Setup Charge (<100 pcs)', listPrice: rate, unit: 'TOTAL', qty: 1, desc: 'Waive if ordering 100 or more pieces', netFlat: true });
-    }
-    if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked) {
-      const rate = isSS ? FAB_RATES.unotch.setupSS : FAB_RATES.unotch.setupAlum;
-      setupItems.push({ key: 'U-Notch Setup Charge (<100 pcs)', listPrice: rate, unit: 'TOTAL', qty: 1, desc: 'Waive if ordering 100 or more pieces', netFlat: true });
+    if (addToQuoteFabEnabled) {
+      if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked) {
+        const rate = isSS ? FAB_RATES.lnotch.setupSS : FAB_RATES.lnotch.setupAlum;
+        setupItems.push({ key: 'L-Notch Setup Charge (<100 pcs)', listPrice: rate, unit: 'TOTAL', qty: 1, desc: 'Waive if ordering 100 or more pieces', netFlat: true });
+      }
+      if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked) {
+        const rate = isSS ? FAB_RATES.unotch.setupSS : FAB_RATES.unotch.setupAlum;
+        setupItems.push({ key: 'U-Notch Setup Charge (<100 pcs)', listPrice: rate, unit: 'TOTAL', qty: 1, desc: 'Waive if ordering 100 or more pieces', netFlat: true });
+      }
     }
     for (const si of setupItems) {
       if (!quoteItems.find(i => i.key === si.key)) quoteItems.push(si);
