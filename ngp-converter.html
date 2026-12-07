@@ -8038,6 +8038,10 @@ function updateFabUI() {
   } else {
     summaryDiv.style.display = 'none';
   }
+  // Refresh NGP result if there's already a search value
+  if (document.getElementById('ngp-input') && document.getElementById('ngp-input').value.trim()) {
+    doNGPLookup();
+  }
 }
 
 function doNGPLookup() {
@@ -8488,10 +8492,10 @@ function renderQuote() {
     const numStyle = tdStyle + 'text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;';
     const netHdr = mult ? `<th style="${thStyle}">Net (×${mult})</th>` : '';
     const itemRows = quoteItems.map((item, i) => {
-      const listStr = '$' + fmtUSD(item.listPrice) + (item.unit && item.unit !== 'TOTAL' ? '/'+item.unit : '');
-      const netPrice = mult ? item.listPrice * mult : null;
-      const netStr = mult ? '$' + fmtUSD(netPrice) + (item.unit && item.unit !== 'TOTAL' ? '/'+item.unit : '') : '';
-      const ext = mult ? netPrice * item.qty : item.listPrice * item.qty;
+      const listStr = item.netFlat ? 'Net' : '$' + fmtUSD(item.listPrice) + (item.unit && item.unit !== 'TOTAL' ? '/'+item.unit : '');
+      const netPrice = item.netFlat ? item.listPrice : (mult ? item.listPrice * mult : null);
+      const netStr = item.netFlat ? 'Net' : (mult ? '$' + fmtUSD(netPrice) + (item.unit && item.unit !== 'TOTAL' ? '/'+item.unit : '') : '');
+      const ext = item.netFlat ? item.listPrice * item.qty : (mult ? netPrice * item.qty : item.listPrice * item.qty);
       const bg = i % 2 === 0 ? '#ffffff' : '#f5f7fa';
       const netCell = mult ? `<td style="${numStyle}background:${bg}">${netStr}</td>` : '';
       const descHtml = item.desc ? `<br><span style="font-size:11px;color:#666;font-style:italic">${item.desc}</span>` : '';
