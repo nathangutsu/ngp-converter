@@ -8340,15 +8340,8 @@ function addToQuote(key, listPrice, unit) {
     const isSS = addToQuoteFabMat === 'ss';
     const addToQuoteFabEnabled = addToQuoteFabMat && addToQuoteFabMat !== 'none';
 
-    // Add per-piece notching charges to list price
-    let fabAdder = 0;
-    if (addToQuoteFabEnabled) {
-      if (document.getElementById('fab-lnotch') && document.getElementById('fab-lnotch').checked)
-        fabAdder += isSS ? FAB_RATES.lnotch.ss : FAB_RATES.lnotch.alum;
-      if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
-        fabAdder += isSS ? FAB_RATES.unotch.ss : FAB_RATES.unotch.alum;
-    }
-    const adjustedListPrice = +(listPrice + fabAdder).toFixed(2);
+    // listPrice already includes per-piece fab adder (baked in by doNGPLookup via data-price)
+    const adjustedListPrice = listPrice;
 
     const fabNote = getFabNote();
     const desc = [partDesc, fastenerDesc ? `w/ ${fastenerDesc}` : null, fabNote ? `[${fabNote}]` : null].filter(Boolean).join(' — ');
