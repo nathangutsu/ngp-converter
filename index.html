@@ -6796,8 +6796,8 @@ const NGP_DESCRIPTIONS = {
   "92VDKBEC": "Extended Door Shoe Vinyl End Cap — Dark Bronze Anodized",
   "92WHAEC": "Extended Door Shoe Nylon Brush End Cap — Anodized Aluminum",
   "92WHDKBEC": "Extended Door Shoe Nylon Brush End Cap — Dark Bronze Anodized",
-  "950N": "ADA Compliant Aluminum Threshold, 1/2\" x 4\" with Neoprene Seal — For Use with Automatic Door Bottoms",
-  "950V": "ADA Compliant Aluminum Threshold, 1/2\" x 4\" with Vinyl Seal — For Use with Automatic Door Bottoms",
+  "950N": "ADA Compliant, Mill Aluminum Finish, Bumper Threshold, 1/2\" x 5\" x 4\" with Neoprene Seal — For Use with Automatic Door Bottoms",
+  "950V": "ADA Compliant Aluminum Bumper Threshold, 1/2\" x 5\" x 4\" with Vinyl Seal — For Use with Automatic Door Bottoms",
   "9545": "Perimeter Seal or Threshold Assembly — Mill Aluminum",
   "9545VA": "Door Shoe Seal — Vinyl — Anodized Aluminum",
   "9545VDK": "Door Shoe Seal — Vinyl — Dark Bronze Anodized",
@@ -8197,6 +8197,41 @@ function doNGPLookup() {
   if (sizeSuffixMatch) {
     const baseKey = resolveKey(resolveBtoDKB(sizeSuffixMatch[1].replace(/-$/, '')));
     const rawNum = parseInt(sizeSuffixMatch[2], 10);
+
+    // Fallback: if exact base not found, find all variants starting with the base
+    if (rawNum >= 1 && rawNum <= 72000 && !DATA.prices[baseKey]) {
+      const baseNorm = normalize(baseKey).replace(/[^A-Z0-9]/g, '');
+      const variantMatches = Object.entries(DATA.prices).filter(([k]) => {
+        const kNorm = normalize(k).replace(/[^A-Z0-9]/g, '');
+        return kNorm.startsWith(baseNorm) && DATA.prices[k].unit === 'FT';
+      });
+      if (variantMatches.length > 0) {
+        const feet = rawNum / 12;
+        const sizeLabel = `${rawNum}" (${rawNum / 12 % 1 === 0 ? rawNum / 12 + ' ft.' : (rawNum / 12).toFixed(2) + ' ft.'})`;
+        const varRows = variantMatches.map(([k, priceObj]) => {
+          const effectiveRate = priceObj.price + fastenerAdder;
+          const baseTotal = +(feet * effectiveRate).toFixed(2);
+          const total = +(baseTotal + fabPerPieceAdder).toFixed(2);
+          const desc = getNGPDescription(k);
+          const fabNote = fabPerPieceAdder > 0 ? ` <small style="opacity:0.65">(+$${fmtUSD(fabPerPieceAdder)} fab)</small>` : '';
+          const partLabel = `${k}-${rawNum}"`;
+          return `<tr>
+            <td class="ngp-cell">${partLabel}${desc ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${desc}</span>` : ''}<br><button data-key="${partLabel.replace(/"/g,'in')}" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
+            <td class="price-cell"><strong>$${fmtUSD(total)}</strong> total${fabNote}<br><span style="font-size:0.75rem;color:#a0a0b0">$${fmtUSD(priceObj.price)}/ft × ${feet % 1 === 0 ? feet : feet.toFixed(2)} ft.</span></td>
+            ${netCell(total)}
+            <td style="font-size:0.85rem">${sizeLabel}</td>
+          </tr>`;
+        }).join('');
+        resultDiv.innerHTML = `
+          <table style="margin-top:20px">
+            <thead><tr><th>NGP Part #</th><th>List Price (June 8, 2026)</th>${netHeader()}<th>Size</th></tr></thead>
+            <tbody>${varRows}</tbody>
+          </table>
+          <p class="disclaimer" style="margin-top:8px">List price shown.${multiplier ? ` Net price calculated at ×${multiplier} multiplier.` : ' Contact NGP for net pricing.'}</p>`;
+        return;
+      }
+    }
+
     if (rawNum >= 1 && rawNum <= 72000 && DATA.prices[baseKey]) {
       const priceObj = DATA.prices[baseKey];
       if (priceObj.unit === 'FT') {
