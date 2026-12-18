@@ -6803,8 +6803,8 @@ const NGP_DESCRIPTIONS = {
   "92VDKBEC": "Extended Door Shoe Vinyl End Cap — Dark Bronze Anodized",
   "92WHAEC": "Extended Door Shoe Nylon Brush End Cap — Anodized Aluminum",
   "92WHDKBEC": "Extended Door Shoe Nylon Brush End Cap — Dark Bronze Anodized",
-  "950N": "ADA Compliant, Mill Aluminum Finish, Bumper Threshold, 1/2\" x 5\" x 4\" with Neoprene Seal — For Use with Automatic Door Bottoms",
-  "950V": "ADA Compliant Aluminum Bumper Threshold, 1/2\" x 5\" x 4\" with Vinyl Seal — For Use with Automatic Door Bottoms",
+  "950N": "ADA Compliant, Mill Aluminum Finish, Bumper Threshold, 1/2\" x 5\"",
+  "950V": "ADA Compliant Aluminum Bumper Threshold, 1/2\" x 5\"",
   "9545": "Perimeter Seal or Threshold Assembly — Mill Aluminum",
   "9545VA": "Door Shoe Seal — Vinyl — Anodized Aluminum",
   "9545VDK": "Door Shoe Seal — Vinyl — Dark Bronze Anodized",
@@ -8132,7 +8132,7 @@ function doNGPLookup() {
               <th>Size</th>
             </tr></thead>
             <tbody><tr>
-              <td class="ngp-cell">${baseKey}-${feet}'${getNGPDescription(baseKey) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${getNGPDescription(baseKey)}</span>` : ''}<br><button data-key="${baseKey}-${feet}ft" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
+              <td class="ngp-cell">${baseKey}-${feet}'${buildDesc(baseKey, fastenerLabel) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${buildDesc(baseKey, fastenerLabel)}</span>` : ''}<br><button data-key="${baseKey}-${feet}ft" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
               <td class="price-cell">${formatPrice(sizedPriceObj)}${fastenerNote}${fabNote0}</td>
               ${netCell(total)}
               <td style="font-size:0.85rem"><strong>${feet} ft.</strong></td>
@@ -8179,7 +8179,7 @@ function doNGPLookup() {
         const fastenerNote2 = fastenerLabel ? ` <small style="opacity:0.75">(+$${fmtUSD(totalFeet * fastenerAdder)} ${fastenerLabel})</small>` : '';
         const sizedPriceObj = { ...priceObj, totalPrice: total };
         const partLabel = fastenerLabel ? `${baseKey}-${width}${height} (${fastenerLabel})` : `${baseKey}-${width}${height}`;
-        const desc = getNGPDescription(baseKey);
+        const desc = buildDesc(baseKey, fastenerLabel, true);
         resultDiv.innerHTML = `
           <div style="margin-top:16px;padding:10px 14px;background:#0d1f3c;border:1px solid #2a3a5e;border-radius:8px;font-size:0.82rem;color:#a0b8d8;margin-bottom:4px">
             <strong style="color:#6a9fd8">Door Opening Detected:</strong>
@@ -8226,7 +8226,7 @@ function doNGPLookup() {
           const effectiveRate = priceObj.price + fastenerAdder;
           const baseTotal = +(feet * effectiveRate).toFixed(2);
           const total = +(baseTotal + fabPerPieceAdder).toFixed(2);
-          const desc = getNGPDescription(k);
+          const desc = buildDesc(k, fastenerLabel);
           const fabNote = fabPerPieceAdder > 0 ? ` <small style="opacity:0.65">(+$${fmtUSD(fabPerPieceAdder)} fab)</small>` : '';
           const partLabel = `${k}-${rawNum}"`;
           return `<tr>
@@ -8271,7 +8271,7 @@ function doNGPLookup() {
               <th>Size</th>
             </tr></thead>
             <tbody><tr>
-              <td class="ngp-cell">${partLabel}${fastenerLabel ? ` (${fastenerLabel})` : ''}${getNGPDescription(baseKey) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${getNGPDescription(baseKey)}</span>` : ''}<br><button data-key="${(partLabel.replace(/"/g,'in') + (fastenerLabel ? ` (${fastenerLabel})` : '')).replace(/"/g,'&quot;')}" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
+              <td class="ngp-cell">${partLabel}${fastenerLabel ? ` (${fastenerLabel})` : ''}${buildDesc(baseKey, fastenerLabel) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${buildDesc(baseKey, fastenerLabel)}</span>` : ''}<br><button data-key="${(partLabel.replace(/"/g,'in') + (fastenerLabel ? ` (${fastenerLabel})` : '')).replace(/"/g,'&quot;')}" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
               <td class="price-cell">${formatPrice(sizedPriceObj)}${fastenerNote3}${fabNote3}</td>
               ${netCell(total)}
               <td style="font-size:0.85rem">${sizeLabel}</td>
@@ -8337,7 +8337,7 @@ function doNGPLookup() {
       }
     }
     return `<tr>
-      <td class="ngp-cell">${key}${getNGPDescription(key) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${getNGPDescription(key)}</span>` : ''}${priceObj.note ? `<br><span style="font-size:0.78rem;color:#b8860b;font-weight:600">⚠️ ${priceObj.note}</span>` : ''}<br><button data-key="${key}" data-price="${listPrice}" data-unit="${priceObj.unit||''}" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit, ${perFoot})" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
+      <td class="ngp-cell">${key}${buildDesc(key, null, perFoot) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${buildDesc(key, null, perFoot)}</span>` : ''}${priceObj.note ? `<br><span style="font-size:0.78rem;color:#b8860b;font-weight:600">⚠️ ${priceObj.note}</span>` : ''}<br><button data-key="${key}" data-price="${listPrice}" data-unit="${priceObj.unit||''}" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit, ${perFoot})" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
       <td class="price-cell">${rowFab > 0 ? `<strong>$${fmtUSD(listPrice)}</strong>${priceObj.unit && priceObj.unit !== 'TOTAL' ? `<span style="color:#a0a0b0;font-size:0.78rem"> /${priceObj.unit}</span>` : ''}<br><small style="opacity:0.65">$${fmtUSD(baseListPrice)} + $${fmtUSD(rowFab)} fab</small>` : formatPrice(priceObj)}</td>
       ${multiplier ? `<td class="price-cell" style="color:#e94560"><strong>$${fmtUSD(listPrice * multiplier)}</strong></td>` : ''}
       <td style="font-size:0.85rem;line-height:1.7">${sizesCell}${perFoot && fabPerPieceAdder > 0 ? '<br><small style="color:#b8860b">Enter a length to apply fabrication charges</small>' : ''}</td>
@@ -8380,6 +8380,12 @@ function getFabNote() {
   return parts.join(', ') + ' - ' + { alum: 'Aluminum', bronze: 'Bronze', ss: 'Stainless Steel' }[matVal];
 }
 
+function buildDesc(baseKey, fastenerCode, noFab) {
+  const fastenerDesc = fastenerCode ? FASTENER_DESCRIPTIONS[fastenerCode] : null;
+  const fabNote = noFab ? null : getFabNote();
+  return [getNGPDescription(baseKey), fastenerDesc ? `w/ ${fastenerDesc}` : null, fabNote ? `[${fabNote}]` : null].filter(Boolean).join(' — ');
+}
+
 function addToQuote(key, listPrice, unit, noFab) {
   const existing = quoteItems.find(i => i.key === key);
   if (existing) {
@@ -8388,8 +8394,6 @@ function addToQuote(key, listPrice, unit, noFab) {
     const baseForDesc = key.replace(/\s*\([^)]+\)$/, '').replace(/-\d+(?:in|ft|")$/, '').replace(/-\d+-\d+\/\d+"?$/, '');
     const fastenerMatch = key.match(/\(([^)]+)\)$/);
     const fastenerCode = fastenerMatch ? fastenerMatch[1].trim().toUpperCase().replace(/\s+/g, ' ') : null;
-    const fastenerDesc = fastenerCode ? FASTENER_DESCRIPTIONS[fastenerCode] : null;
-    const partDesc = getNGPDescription(baseForDesc);
     const addToQuoteFabMat = document.querySelector('input[name="fab-material"]:checked') &&
                              document.querySelector('input[name="fab-material"]:checked').value;
     const isSS = addToQuoteFabMat === 'ss';
@@ -8398,8 +8402,7 @@ function addToQuote(key, listPrice, unit, noFab) {
     // listPrice already includes per-piece fab adder (baked in by doNGPLookup via data-price)
     const adjustedListPrice = listPrice;
 
-    const fabNote = noFab ? null : getFabNote();
-    const desc = [partDesc, fastenerDesc ? `w/ ${fastenerDesc}` : null, fabNote ? `[${fabNote}]` : null].filter(Boolean).join(' — ');
+    const desc = buildDesc(baseForDesc, fastenerCode, noFab);
     quoteItems.push({ key, listPrice: adjustedListPrice, unit, qty: 1, desc: desc || null });
     const setupItems = [];
     if (addToQuoteFabEnabled) {
