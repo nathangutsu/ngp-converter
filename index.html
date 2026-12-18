@@ -405,7 +405,10 @@
           <input type="radio" name="fab-material" value="none" checked onchange="updateFabUI()"> None
         </label>
         <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;color:#f0f0f0">
-          <input type="radio" name="fab-material" value="alum" onchange="updateFabUI()"> Aluminum / Bronze
+          <input type="radio" name="fab-material" value="alum" onchange="updateFabUI()"> Aluminum
+        </label>
+        <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;color:#f0f0f0">
+          <input type="radio" name="fab-material" value="bronze" onchange="updateFabUI()"> Bronze
         </label>
         <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;color:#f0f0f0">
           <input type="radio" name="fab-material" value="ss" onchange="updateFabUI()"> Stainless Steel
@@ -424,6 +427,10 @@
           <input type="checkbox" id="fab-rce" onchange="updateFabUI()">
           <span>Returned Closed End — <strong data-fab-price="rce" style="color:#e94560">$58.00</strong>/end</span>
         </label>
+        <select id="fab-rce-ends" onchange="updateFabUI()" style="align-self:flex-start;margin-left:22px;padding:2px 6px;border-radius:4px;font-size:0.8rem">
+            <option value="2" selected>2 ends</option>
+            <option value="1">1 end</option>
+          </select>
       </div>
       <div id="fab-summary" style="display:none;margin-top:10px;padding:8px 10px;background:rgba(233,69,96,0.08);border-radius:6px;font-size:0.82rem;color:#ccc"></div>
     </div>
@@ -7996,19 +8003,23 @@ const FAB_RATES = {
   rce:     { alum: 58.00,  bronze: 73.00, ss: 111.00 }
 };
 
+function rceEnds() {
+  return parseInt(document.getElementById('fab-rce-ends').value, 10);
+}
+
 function updateFabUI() {
   const matVal = document.querySelector('input[name="fab-material"]:checked').value;
   const isNone = matVal === 'none';
   const isSS = matVal === 'ss';
   // Disable checkboxes when None is selected
-  ['fab-lnotch','fab-unotch','fab-rce'].forEach(id => {
+  ['fab-lnotch','fab-unotch','fab-rce','fab-rce-ends'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.disabled = isNone; if (isNone) el.checked = false; }
   });
   if (isNone) { document.getElementById('fab-summary').style.display = 'none'; return; }
   const lnotchRate  = isSS ? FAB_RATES.lnotch.ss       : FAB_RATES.lnotch.alum;
   const unotchRate  = isSS ? FAB_RATES.unotch.ss       : FAB_RATES.unotch.alum;
-  const rceRate     = isSS ? FAB_RATES.rce.ss          : FAB_RATES.rce.alum;
+  const rceRate     = FAB_RATES.rce[matVal] || FAB_RATES.rce.alum;
   const lnotchSetup = isSS ? FAB_RATES.lnotch.setupSS  : FAB_RATES.lnotch.setupAlum;
   const unotchSetup = isSS ? FAB_RATES.unotch.setupSS  : FAB_RATES.unotch.setupAlum;
 
@@ -8029,7 +8040,8 @@ function updateFabUI() {
   const lines = [];
   if (lChecked) lines.push(`L-Notch: $${lnotchRate.toFixed(2)}/EA (+ $${lnotchSetup.toFixed(2)} setup if &lt;100 pcs)`);
   if (uChecked) lines.push(`U-Notch: $${unotchRate.toFixed(2)}/EA (+ $${unotchSetup.toFixed(2)} setup if &lt;100 pcs)`);
-  if (rChecked) lines.push(`Returned Closed End: $${rceRate.toFixed(2)}/end`);
+  const ends = rceEnds();
+  if (rChecked) lines.push(`Returned Closed End: ${ends} × $${rceRate.toFixed(2)} = $${(ends * rceRate).toFixed(2)}/EA`);
 
   const summaryDiv = document.getElementById('fab-summary');
   if (lines.length) {
@@ -8063,6 +8075,8 @@ function doNGPLookup() {
       fabPerPieceAdder += fabIsSS ? FAB_RATES.lnotch.ss : FAB_RATES.lnotch.alum;
     if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
       fabPerPieceAdder += fabIsSS ? FAB_RATES.unotch.ss : FAB_RATES.unotch.alum;
+    if (document.getElementById('fab-rce') && document.getElementById('fab-rce').checked)
+      fabPerPieceAdder += rceEnds() * FAB_RATES.rce[fabMatVal];
   }
 
   function netCell(listPrice) {
@@ -8180,7 +8194,7 @@ function doNGPLookup() {
               <th>Door Opening</th>
             </tr></thead>
             <tbody><tr>
-              <td class="ngp-cell">${partLabel}${desc ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${desc}</span>` : ''}<br><button data-key="${partLabel}" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
+              <td class="ngp-cell">${partLabel}${desc ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${desc}</span>` : ''}<br><button data-key="${partLabel}" data-price="${total}" data-unit="TOTAL" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit, true)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
               <td class="price-cell"><strong>$${fmtUSD(total)}</strong><br><span style="font-size:0.75rem;color:#a0a0b0">$${fmtUSD(priceObj.price)}/ft × ${totalFeet % 1 === 0 ? totalFeet : totalFeet.toFixed(2)} ft.</span>${fastenerNote2}</td>
               ${netCell(total)}
               <td style="font-size:0.85rem">${width}" × ${height}"</td>
@@ -8305,7 +8319,9 @@ function doNGPLookup() {
 
   let rows = shown.map(([key, priceObj]) => {
     const baseListPrice = priceObj.totalPrice ?? priceObj.price;
-    const listPrice = +(baseListPrice + fabPerPieceAdder).toFixed(2);
+    const perFoot = priceObj.unit === 'FT';
+    const rowFab = perFoot ? 0 : fabPerPieceAdder;
+    const listPrice = +(baseListPrice + rowFab).toFixed(2);
     let sizesCell = '&mdash;';
     if (priceObj.sizes && priceObj.sizes.length) {
       if (priceObj.unit === 'FT') {
@@ -8321,10 +8337,10 @@ function doNGPLookup() {
       }
     }
     return `<tr>
-      <td class="ngp-cell">${key}${getNGPDescription(key) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${getNGPDescription(key)}</span>` : ''}${priceObj.note ? `<br><span style="font-size:0.78rem;color:#b8860b;font-weight:600">⚠️ ${priceObj.note}</span>` : ''}<br><button data-key="${key}" data-price="${listPrice}" data-unit="${priceObj.unit||''}" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit)" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
-      <td class="price-cell">${fabPerPieceAdder > 0 ? `<strong>$${fmtUSD(listPrice)}</strong>${priceObj.unit && priceObj.unit !== 'TOTAL' ? `<span style="color:#a0a0b0;font-size:0.78rem"> /${priceObj.unit}</span>` : ''}<br><small style="opacity:0.65">$${fmtUSD(baseListPrice)} + $${fmtUSD(fabPerPieceAdder)} fab</small>` : formatPrice(priceObj)}</td>
+      <td class="ngp-cell">${key}${getNGPDescription(key) ? `<br><span style="font-size:0.78rem;color:#6a9fd8;font-style:italic">${getNGPDescription(key)}</span>` : ''}${priceObj.note ? `<br><span style="font-size:0.78rem;color:#b8860b;font-weight:600">⚠️ ${priceObj.note}</span>` : ''}<br><button data-key="${key}" data-price="${listPrice}" data-unit="${priceObj.unit||''}" onclick="addToQuote(this.dataset.key, parseFloat(this.dataset.price), this.dataset.unit, ${perFoot})" style="margin-top:5px;padding:3px 10px;background:#e94560;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.75rem;font-weight:600;white-space:nowrap">+ Add to Quote</button></td>
+      <td class="price-cell">${rowFab > 0 ? `<strong>$${fmtUSD(listPrice)}</strong>${priceObj.unit && priceObj.unit !== 'TOTAL' ? `<span style="color:#a0a0b0;font-size:0.78rem"> /${priceObj.unit}</span>` : ''}<br><small style="opacity:0.65">$${fmtUSD(baseListPrice)} + $${fmtUSD(rowFab)} fab</small>` : formatPrice(priceObj)}</td>
       ${multiplier ? `<td class="price-cell" style="color:#e94560"><strong>$${fmtUSD(listPrice * multiplier)}</strong></td>` : ''}
-      <td style="font-size:0.85rem;line-height:1.7">${sizesCell}</td>
+      <td style="font-size:0.85rem;line-height:1.7">${sizesCell}${perFoot && fabPerPieceAdder > 0 ? '<br><small style="color:#b8860b">Enter a length to apply fabrication charges</small>' : ''}</td>
     </tr>`;
   }).join('');
 
@@ -8359,12 +8375,12 @@ function getFabNote() {
   if (document.getElementById('fab-unotch') && document.getElementById('fab-unotch').checked)
     parts.push('U-Notch');
   if (document.getElementById('fab-rce') && document.getElementById('fab-rce').checked)
-    parts.push('RCE');
+    parts.push(`RCE (${rceEnds()} ${rceEnds() === 1 ? 'end' : 'ends'})`);
   if (!parts.length) return null;
-  return parts.join(', ') + (isSS ? ' (SS)' : ' (Alum/Bronze)');
+  return parts.join(', ') + ' - ' + { alum: 'Aluminum', bronze: 'Bronze', ss: 'Stainless Steel' }[matVal];
 }
 
-function addToQuote(key, listPrice, unit) {
+function addToQuote(key, listPrice, unit, noFab) {
   const existing = quoteItems.find(i => i.key === key);
   if (existing) {
     existing.qty += 1;
@@ -8377,12 +8393,12 @@ function addToQuote(key, listPrice, unit) {
     const addToQuoteFabMat = document.querySelector('input[name="fab-material"]:checked') &&
                              document.querySelector('input[name="fab-material"]:checked').value;
     const isSS = addToQuoteFabMat === 'ss';
-    const addToQuoteFabEnabled = addToQuoteFabMat && addToQuoteFabMat !== 'none';
+    const addToQuoteFabEnabled = !noFab && addToQuoteFabMat && addToQuoteFabMat !== 'none';
 
     // listPrice already includes per-piece fab adder (baked in by doNGPLookup via data-price)
     const adjustedListPrice = listPrice;
 
-    const fabNote = getFabNote();
+    const fabNote = noFab ? null : getFabNote();
     const desc = [partDesc, fastenerDesc ? `w/ ${fastenerDesc}` : null, fabNote ? `[${fabNote}]` : null].filter(Boolean).join(' — ');
     quoteItems.push({ key, listPrice: adjustedListPrice, unit, qty: 1, desc: desc || null });
     const setupItems = [];
