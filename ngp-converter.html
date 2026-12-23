@@ -7052,6 +7052,10 @@ function applyNGPFinish(ngpPart, ngpFinish) {
 function lookupPEMKOBase(key) {
   const map = DATA.pemko;
 
+  // 0. Color not cross-referenced: point to the base part and say so
+  if (key === 'S44W') return { ngp: map['S44'], finishInfo: null,
+    colorNote: 'No white equivalent on file for PEMKO S44W. Showing NGP ' + map['S44'] + ', the equivalent of PEMKO S44. This is NOT confirmed as white.' };
+
   // 1. Exact match
   if (map[key]) return { ngp: map[key], finishInfo: null };
 
@@ -7563,7 +7567,7 @@ function sizesTag(priceObj) {
 function normalizeInput(raw) {
   let s = raw.trim();
   // Step 1: remove inch/foot marks adjacent to digits  e.g. 84" → 84
-  s = s.replace(/(\d)['"]/g, '$1');
+  s = s.replace(/(\d)['"\u2019\u201d\u2032\u2033]/g, '$1');
   // Step 2: "PARTNUM x/X DIM" where x/X is surrounded by spaces → "PARTNUM-DIM"
   //         e.g. "29310CPK X 84" → "29310CPK-84"
   s = s.replace(/\s+[xX]\s+(\d)/g, '-$1');
@@ -7730,7 +7734,7 @@ function doUnifiedLookup() {
   const crossBrand = pemkoResult ? 'PEMKO' : 'ZERO';
   if (crossResult) {
     const pemkoResult = crossResult; // reuse variable name for block below
-    const { ngp: ngpRaw, finishInfo, sizeInfo, doorInfo, tekInfo, bbInfo } = pemkoResult;
+    const { ngp: ngpRaw, finishInfo, sizeInfo, doorInfo, tekInfo, bbInfo, colorNote } = pemkoResult;
     const ngpParts = ngpRaw.split(',').map(s => s.trim()).filter(Boolean);
     const effectiveInches = doorInfo ? doorInfo.totalInches : (sizeInfo ? sizeInfo.inches : null);
 
@@ -7752,7 +7756,7 @@ function doUnifiedLookup() {
       let quoteKey = (priceObj && priceObj.resolvedKey) || ngp;
       if (!priceObj || !priceObj.resolvedKey) {
         if (doorInfo) quoteKey = `${ngp}-${doorInfo.header}${doorInfo.jamb}`;
-        else if (sizeInfo) quoteKey = `${ngp}-${sizeInfo.inches}in`;
+        // sized parts already carry their length (ngp ends in -N")
       }
       if (fastenerLabel) quoteKey += ` (${fastenerLabel})`;
       const desc = getNGPDescription((priceObj && priceObj.resolvedKey ? priceObj.resolvedKey : ngp).replace(/-\d+(in|")?$/, '').replace(/-\d+-\d+\/\d+"?$/, '')) || '';
@@ -7789,6 +7793,7 @@ function doUnifiedLookup() {
       <div class="result-card found" style="margin-top:16px">
         <div class="result-label">Cross-Reference</div>
         <div style="font-size:0.85rem;color:#a0b8d8;margin-bottom:10px">${crossLabel}</div>
+        ${colorNote ? `<div style="margin-bottom:10px;padding:8px 12px;background:#3a2a0d;border:1px solid #ffb74d;border-radius:6px;font-size:0.82rem;color:#ffd699">&#9888; ${colorNote}</div>` : ''}
         ${bannerHTML}
         <table style="margin-top:0">
           <thead><tr>
@@ -7865,7 +7870,8 @@ function doLookup() {
     return;
   }
 
-  let bannerHTML = '';
+  let bannerHTML = lookupResult.colorNote
+    ? `<div class="finish-banner">&#9888; ${lookupResult.colorNote}</div>` : '';
   if (doorInfo) {
     const ftLabel = doorInfo.totalFeet % 1 === 0 ? `${doorInfo.totalFeet} ft.` : `${doorInfo.totalInches}"`;
     bannerHTML += `
@@ -8250,7 +8256,7 @@ function doNGPLookup() {
       const priceObj = DATA.prices[baseKey];
       if (priceObj.unit === 'FT') {
         // Auto-detect roll products: if sizes[] are foot-based (e.g. "17'"), treat number as feet
-        const hasExplicitInch = query.endsWith('"');
+        const hasExplicitInch = /\d\s*["\u201d\u2033]\s*$/.test(cleanNGP); // typed text: query has the mark stripped
         const isRoll = !hasExplicitInch && priceObj.sizes && priceObj.sizes.length > 0 && priceObj.sizes[0].endsWith("'");
         const feet = isRoll ? rawNum : rawNum / 12;
         const sizeInches = isRoll ? rawNum * 12 : rawNum;
